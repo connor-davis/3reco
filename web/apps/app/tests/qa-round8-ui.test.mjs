@@ -142,6 +142,7 @@ test('collection total is absent for invalid weight and returns after correction
         },
         '@/lib/api/materials': { useMaterials: () => ({}) },
         '@/lib/api/collectors': { useCollectorSelection: () => ({}) },
+        '@/lib/use-debounced': { useDebounced: (value) => value },
         '@/lib/api/stores': { useStores: () => ({}) },
         '@/lib/auth/use-auth': {
           useAuth: () => ({ user: { role: 'business' } }),

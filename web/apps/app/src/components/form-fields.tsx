@@ -284,6 +284,9 @@ export function ComboboxField<T extends FieldValues>({
               value={items.find((item) => item.value === field.value) ?? null}
               onValueChange={(item) => field.onChange(item?.value ?? '')}
               onInputValueChange={onSearch}
+              // The server already searched, and it matches phone numbers in
+              // any format, so the list must not filter its answer again.
+              filter={onSearch ? null : undefined}
             >
               <ComboboxInput placeholder={placeholder} {...aria} />
               <ComboboxContent>

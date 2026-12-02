@@ -85,6 +85,7 @@ function mount({ failing = [] } = {}) {
       },
       '@/lib/api/materials': { useMaterials: () => ({}) },
       '@/lib/api/collectors': { useCollectorSelection: () => ({}) },
+      '@/lib/use-debounced': { useDebounced: (value) => value },
       '@/lib/api/stores': { useStores: () => ({}) },
       '@/lib/auth/use-auth': {
         useAuth: () => ({ user: { role: 'business' } }),

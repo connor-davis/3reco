@@ -17,10 +17,11 @@ export function useCollector(id: string) {
     !!id
   );
 }
-export function useCollectorSelection() {
+// The server sends at most 200, so a search goes to the server, not the list.
+export function useCollectorSelection(q = '') {
   return useResource<T.Collector[]>(
-    ['collectors', 'selection'],
-    '/collectors/selection',
+    ['collectors', 'selection', q],
+    `/collectors/selection${queryString({ q: q || undefined })}`,
     true
   );
 }

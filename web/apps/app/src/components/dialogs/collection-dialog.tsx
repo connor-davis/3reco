@@ -46,7 +46,8 @@ import {
 } from '@/lib/api/receipts';
 import { useStores } from '@/lib/api/stores';
 import { ApiError } from '@/lib/api/client';
-import type { CollectionMatch } from '@/lib/api/types';
+import type { CollectionMatch, Collector } from '@/lib/api/types';
+import { useDebounced } from '@/lib/use-debounced';
 import { useCreateCollection } from '@/lib/api/transactions';
 import { useAuth } from '@/lib/auth/use-auth';
 import { cn } from '@/lib/utils';
@@ -150,11 +151,18 @@ function collectionBody(values: Values, picks: boolean) {
   };
 }
 
+function collectorLabel(item: Collector): string {
+  return `${item.name} · ${item.phone ? formatPhone(item.phone) : item.email || ''}`;
+}
+
 /** Record a collection: one collector, a date and one or more material lines. */
 export function CollectionDialog({ open, onOpenChange }: Props) {
   const { user } = useAuth();
   const chooseBusiness = picksBusiness(user?.role);
-  const collectors = useCollectorSelection();
+  const [collectorQuery, setCollectorQuery] = useState('');
+  const collectors = useCollectorSelection(
+    useDebounced(collectorQuery.trim(), 200)
+  );
   const materials = useMaterials({ limit: 100 });
   const create = useCreateCollection();
   const upload = useUploadReceipt();
@@ -171,6 +179,7 @@ export function CollectionDialog({ open, onOpenChange }: Props) {
   const [businessQuery, setBusinessQuery] = useState('');
   // Searching swaps the list, so remember every business seen to keep the pick.
   const seen = useRef(new Map<string, { name: string; verified: boolean }>());
+  const seenCollectors = useRef(new Map<string, string>());
   const collectionKey = useRef('');
   const saving = useRef(false);
   useEffect(() => {
@@ -216,6 +225,24 @@ export function CollectionDialog({ open, onOpenChange }: Props) {
       value: picked,
       label: seen.current.get(picked)?.name ?? '',
       verified: seen.current.get(picked)?.verified ?? false,
+    });
+  }
+
+  for (const item of collectors.data ?? []) {
+    seenCollectors.current.set(item.id, collectorLabel(item));
+  }
+  const pickedCollector = watch('collector_id');
+  const collectorOptions = (collectors.data ?? []).map((item) => ({
+    value: item.id,
+    label: collectorLabel(item),
+  }));
+  if (
+    pickedCollector &&
+    !collectorOptions.some((item) => item.value === pickedCollector)
+  ) {
+    collectorOptions.push({
+      value: pickedCollector,
+      label: seenCollectors.current.get(pickedCollector) ?? '',
     });
   }
 
@@ -377,10 +404,8 @@ export function CollectionDialog({ open, onOpenChange }: Props) {
             control={control}
             name="collector_id"
             label="Collector"
-            options={(collectors.data ?? []).map((item) => ({
-              value: item.id,
-              label: `${item.name} · ${item.phone ? formatPhone(item.phone) : item.email || ''}`,
-            }))}
+            onSearch={setCollectorQuery}
+            options={collectorOptions}
           />
           <Controller
             control={control}
